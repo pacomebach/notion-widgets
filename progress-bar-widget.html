@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progress Bar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f9f9f8;
+    --surface: #ffffff;
+    --border: #e8e6e1;
+    --text: #1a1a18;
+    --muted: #888880;
+    --accent: #2563eb;
+    --track: #e8e6e1;
+    --fill: #2563eb;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+
+  .task-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .pct-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .track {
+    height: 10px;
+    background: var(--track);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .fill {
+    height: 100%;
+    background: var(--fill);
+    border-radius: 999px;
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--track);
+    border-radius: 999px;
+    outline: none;
+    margin-bottom: 20px;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid white;
+    box-shadow: 0 0 0 1px var(--accent);
+    cursor: grab;
+  }
+
+  input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
+
+  .text-bar {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    user-select: all;
+  }
+
+  .text-bar:hover { border-color: #b0aea8; }
+
+  .bar-text { flex: 1; word-break: break-all; }
+
+  .copy-hint {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    flex-shrink: 0;
+    transition: color 0.2s;
+  }
+
+  .copy-hint.copied { color: #16a34a; }
+
+  .styles-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .style-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    color: var(--text);
+    transition: all 0.1s;
+    letter-spacing: 0.5px;
+  }
+
+  .style-chip:hover { border-color: #b0aea8; }
+  .style-chip.active { background: var(--text); color: var(--surface); border-color: var(--text); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="label-row">
+    <span class="task-label">Progress</span>
+    <span class="pct-display" id="pct-num">65%</span>
+  </div>
+
+  <div class="track">
+    <div class="fill" id="fill-bar" style="width:65%"></div>
+  </div>
+
+  <input type="range" id="slider" min="0" max="100" value="65" step="1">
+
+  <div class="divider"></div>
+
+  <div class="label-row" style="margin-bottom:10px;">
+    <span class="task-label">Style</span>
+  </div>
+
+  <div class="styles-row" id="styles-row"></div>
+
+  <div class="text-bar" id="text-bar" onclick="copyBar()">
+    <span class="bar-text" id="bar-text">▓▓▓▓▓▓░░░░ 65%</span>
+    <span class="copy-hint" id="copy-hint">copy</span>
+  </div>
+</div>
+
+<script>
+  const styles = [
+    { label: "▓░", fill: "▓", empty: "░" },
+    { label: "█░", fill: "█", empty: "░" },
+    { label: "■□", fill: "■", empty: "□" },
+    { label: "●○", fill: "●", empty: "○" },
+    { label: "━─", fill: "━", empty: "─" },
+  ];
+
+  let activeStyle = 0;
+  const BAR_LEN = 10;
+
+  const stylesRow = document.getElementById("styles-row");
+  styles.forEach((s, i) => {
+    const chip = document.createElement("button");
+    chip.className = "style-chip" + (i === 0 ? " active" : "");
+    chip.textContent = s.label;
+    chip.onclick = () => {
+      activeStyle = i;
+      document.querySelectorAll(".style-chip").forEach((c, j) => c.classList.toggle("active", j === i));
+      update();
+    };
+    stylesRow.appendChild(chip);
+  });
+
+  function buildTextBar(pct) {
+    const s = styles[activeStyle];
+    const filled = Math.round((pct / 100) * BAR_LEN);
+    return s.fill.repeat(filled) + s.empty.repeat(BAR_LEN - filled) + " " + pct + "%";
+  }
+
+  function update() {
+    const pct = parseInt(document.getElementById("slider").value);
+    document.getElementById("pct-num").textContent = pct + "%";
+    document.getElementById("fill-bar").style.width = pct + "%";
+    document.getElementById("bar-text").textContent = buildTextBar(pct);
+    document.getElementById("copy-hint").textContent = "copy";
+    document.getElementById("copy-hint").classList.remove("copied");
+  }
+
+  function copyBar() {
+    const text = document.getElementById("bar-text").textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const hint = document.getElementById("copy-hint");
+      hint.textContent = "copied!";
+      hint.classList.add("copied");
+      setTimeout(() => { hint.textContent = "copy"; hint.classList.remove("copied"); }, 2000);
+    });
+  }
+
+  document.getElementById("slider").addEventListener("input", update);
+  update();
+</script>
+</body>
+</html>
